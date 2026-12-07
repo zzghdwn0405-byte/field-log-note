@@ -272,6 +272,39 @@ input.check,textarea.check{border-color:#e0a63a;background:#fffdf6;box-shadow:0 
 .rec-actions .mini.danger{color:#b3261e;border-color:#f0c9c9}
 .badge[data-act=settle]{min-height:26px;padding:4px 10px}
 .badge.sample{background:#eef0f4;color:#5b6879}
+/* ── 목록: 📅 날짜로 보기 ── */
+.sum-strip div{min-width:0}
+.daybar-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:11px;border-top:1px dashed var(--line)}
+.daybar-head .t{font-size:13.5px;font-weight:800;letter-spacing:-.01em;flex:1 1 auto;color:#33405a}
+.daybar-head.off .t{color:var(--muted)}
+.daybar-head input[type=date]{flex:0 0 auto;width:auto;max-width:46vw;min-height:42px;padding:6px 8px;border:1px solid var(--line2);border-radius:11px;background:#fff;font-family:inherit;font-weight:700;font-size:13.5px;color:var(--text)}
+.daybar-head input[type=date]:disabled{opacity:.45;background:#f4f6fb}
+.daybar{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;max-width:100%;padding:8px 2px 5px;margin:0 -2px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.daybar::-webkit-scrollbar{display:none}
+.daybar[hidden]{display:none!important}
+.daychip{flex:0 0 auto;scroll-snap-align:center;border:1px solid var(--line2);background:#fff;border-radius:999px;padding:0 12px;min-height:42px;font-family:inherit;font-size:14px;font-weight:800;color:#42506a;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background .12s,color .12s}
+.daychip:active{transform:scale(.97)}
+.daychip b{font-size:11.5px;font-weight:800;color:var(--acc);background:var(--acc-soft);border-radius:999px;padding:1px 7px;min-width:21px;text-align:center}
+.daychip.on{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 2px 6px rgba(47,92,246,.28)}
+.daychip.on b{background:rgba(255,255,255,.24);color:#fff}
+.daychip.allday{background:#f4f6fb;color:#33405a}
+.daychip.allday.on{background:var(--acc);color:#fff}
+.daychip.today:not(.on){border-color:var(--acc);color:var(--acc)}
+.daychip.today:not(.on) b{background:var(--acc);color:#fff}
+.daysum{margin:7px 2px 0;font-size:12.5px;font-weight:700;color:#42506a;line-height:1.5}
+.daysum b{color:var(--acc)}
+.daysum .sep{color:#c8d1de;margin:0 6px}
+.daysum .muted{color:var(--muted);font-weight:600}
+@media (max-width:360px){
+  .sum-strip{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .sum-strip div{padding:8px 7px}
+  .sum-strip .v{font-size:13.5px}
+  .daybar-head{gap:6px}
+  .daybar-head .t{font-size:13px}
+  .daybar-head input[type=date]{max-width:44vw;font-size:13px;padding:6px}
+  .daychip{padding:0 11px;min-height:40px;font-size:13.5px}
+  .daysum{font-size:12px}
+}
 @media print{#swBanner,#backupWarn,#installCard{display:none!important}
   .ptable tfoot{display:table-row-group}}
 </style>
@@ -344,9 +377,16 @@ input.check,textarea.check{border-color:#e0a63a;background:#fffdf6;box-shadow:0 
       <div class="card-head"><h2>📋 기록 목록</h2><span class="hint" id="listHint"></span></div>
       <div class="filters">
         <select id="selMonth" aria-label="월 선택"></select>
-        <select id="selDay" aria-label="일 선택"></select>
         <input type="search" id="searchBox" placeholder="이름·번호·주소·메모 검색" aria-label="검색">
       </div>
+      <!-- 📅 날짜로 보기 — 그 달 기록이 있는 날짜를 눌러 그날 기록만 본다 -->
+      <div class="daybar-head" id="dayBarHead">
+        <span class="t">📅 날짜로 보기</span>
+        <input type="date" id="lDayPick" aria-label="날짜로 바로 보기">
+        <button type="button" class="mini" id="lDayToday">오늘</button>
+      </div>
+      <div class="daybar" id="lDayBar" role="group" aria-label="날짜 선택"></div>
+      <p class="daysum" id="lDaySum"></p>
       <div class="chips" style="margin-top:8px" id="filterChips">
         <button type="button" class="mini on" data-f="all">전체</button>
         <button type="button" class="mini" data-f="unsettled">미정산</button>
@@ -1779,6 +1819,8 @@ function doGet() {
     var set = {};
     state.records.forEach(function (r) { if (r.date) set[monthOf(r.date)] = 1; });
     set[todayStr().slice(0, 7)] = 1;
+    /* 📅 날짜로 바로 고른 달은 기록이 없다 해도 그 달을 유지한다 */
+    if (/^\d{4}-\d{2}$/.test(state.filterMonth || '')) set[state.filterMonth] = 1;
     return Object.keys(set).filter(Boolean).sort().reverse();
   }
 
@@ -1798,24 +1840,88 @@ function doGet() {
     refreshDays();
   }
 
-  function refreshDays() {
-    var sel = $('#selDay');
-    if (!sel) return;
-    if (state.filterMonth === 'all' || !state.filterMonth) {
-      sel.innerHTML = '<option value="">일 전체</option>';
-      sel.disabled = true;
+  /* 📅 날짜로 보기 — 그 달 기록이 있는 날짜를 알약 칩으로 늘어놓는다.
+     칩을 누르면 그날 기록만, 같은 칩을 다시 누르거나 '전체'를 누르면 달 전체로 돌아간다.
+     취소 건은 건수에서 빼되(통계·인쇄와 같은 기준) 취소만 있는 날도 칩은 만든다. */
+  function dayBarData() {
+    var cnt = {}, cancel = {}, set = {};
+    state.records.forEach(function (r) {
+      if (monthOf(r.date) !== state.filterMonth) return;
+      set[r.date] = 1;
+      if (r.status === 'cancel') cancel[r.date] = (cancel[r.date] || 0) + 1;
+      else cnt[r.date] = (cnt[r.date] || 0) + 1;
+    });
+    var days = Object.keys(set).sort();
+    days.reverse();   /* 목록이 최신순이므로 칩도 최근 날짜부터 */
+    return { days: days, cnt: cnt, cancel: cancel };
+  }
+
+  function refreshDays(opts) {
+    var bar = $('#lDayBar'), sum = $('#lDaySum'), pick = $('#lDayPick'), todayBtn = $('#lDayToday');
+    var head = $('#dayBarHead');
+    var all = !state.filterMonth || state.filterMonth === 'all';
+    var d = all ? { days: [], cnt: {}, cancel: {} } : dayBarData();
+    if (pick) {
+      pick.disabled = all;
+      pick.value = (!all && state.filterDay) ? state.filterMonth + '-' + state.filterDay : '';
+    }
+    if (todayBtn) todayBtn.disabled = all;
+    if (head) head.classList.toggle('off', all);
+    if (!bar) return;
+    bar.hidden = all;
+    if (all) {
+      bar.innerHTML = '';
+      if (sum) sum.innerHTML = '<span class="muted">월을 고르면 그 달 기록을 날짜별로 볼 수 있습니다.</span>';
       return;
     }
-    sel.disabled = false;
-    var days = {};
-    state.records.forEach(function (r) {
-      if (monthOf(r.date) === state.filterMonth) days[Number(r.date.slice(8, 10))] = 1;
+    if (!d.days.length) {
+      bar.innerHTML = '';
+      if (sum) sum.innerHTML = '<span class="muted">이 달에는 기록이 없습니다.</span>';
+      return;
+    }
+    var today = todayStr();
+    var allN = d.days.reduce(function (a, k) { return a + (d.cnt[k] || 0); }, 0);
+    var onKey = state.filterDay ? state.filterMonth + '-' + state.filterDay : '';
+    var html = '<button type="button" class="daychip allday' + (onKey ? '' : ' on') + '" data-day=""' +
+      ' aria-pressed="' + (onKey ? 'false' : 'true') + '">전체<b>' + allN + '</b></button>';
+    d.days.forEach(function (k) {
+      var on = k === onKey;
+      html += '<button type="button" class="daychip' + (on ? ' on' : '') + (k === today ? ' today' : '') +
+        '" data-day="' + k.slice(8, 10) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        Number(k.slice(8, 10)) + '일<b>' + (d.cnt[k] || 0) + '</b></button>';
     });
-    var opts = Object.keys(days).map(Number).sort(function (a, b) { return a - b; });
-    sel.innerHTML = '<option value="">일 전체</option>' + opts.map(function (d) {
-      return '<option value="' + pad2(d) + '">' + d + '일</option>';
-    }).join('');
-    sel.value = state.filterDay || '';
+    /* 칩을 다시 그려도 보던 위치를 유지한다 */
+    var sl = bar.scrollLeft;
+    bar.innerHTML = html;
+    bar.scrollLeft = sl;
+
+    if (sum) {
+      if (state.filterDay) {
+        var liveN = d.cnt[onKey] || 0, cxlN = d.cancel[onKey] || 0, money = 0, unset = 0;
+        state.records.forEach(function (r) {
+          if (r.date !== onKey || r.status === 'cancel') return;
+          var m = revOf(r);
+          money += m;
+          if (r.settle !== 'yes') unset += m;
+        });
+        sum.innerHTML = '<b>' + Number(state.filterMonth.slice(5, 7)) + '월 ' + Number(state.filterDay) + '일</b>' +
+          '<span class="sep">·</span>전체 <b>' + liveN + '건</b>' +
+          (cxlN ? '<span class="sep">·</span>취소 ' + cxlN + '건' : '') +
+          '<span class="sep">·</span>매출 <b>' + fmt(money) + '</b>' +
+          '<span class="sep">·</span>미정산 <b>' + fmt(unset) + '</b>';
+      } else {
+        sum.innerHTML = '날짜를 누르면 그날 기록만 봅니다 — 기록 있는 날 <b>' + d.days.length + '일</b>';
+      }
+    }
+
+    /* 날짜 선택기·[오늘]로 고른 칩이 화면 밖이면 그쪽으로만 살짝 옮긴다 */
+    if (opts && opts.focusSel) {
+      var onEl = bar.querySelector('.daychip.on');
+      if (onEl) {
+        var br = bar.getBoundingClientRect(), cr = onEl.getBoundingClientRect();
+        if (br.width && (cr.left < br.left || cr.right > br.right)) bar.scrollLeft += (cr.left - br.left) - 12;
+      }
+    }
   }
 
   function filteredRecords() {
@@ -2485,8 +2591,30 @@ function doGet() {
       state.filterMonth = this.value; state.filterDay = '';
       refreshDays(); renderList(); renderStats(); refreshMonths();
     });
-    $('#selDay').addEventListener('change', function () {
-      state.filterDay = this.value; renderList();
+    /* 📅 날짜로 바로 보기 — 고른 달로 월을 옮기고 그날만, 비우면 달 전체 */
+    $('#lDayPick').addEventListener('change', function () {
+      if (state.filterMonth === 'all') return;
+      var v = this.value || '';
+      if (!v) { state.filterDay = ''; refreshDays(); renderList(); return; }
+      state.filterMonth = v.slice(0, 7);
+      state.filterDay = v.slice(8, 10);
+      refreshMonths(); refreshDays({ focusSel: true });
+      renderList(); renderStats();
+    });
+    $('#lDayToday').addEventListener('click', function () {
+      if (state.filterMonth === 'all') return;
+      var t = todayStr();
+      state.filterMonth = t.slice(0, 7);
+      state.filterDay = t.slice(8, 10);
+      refreshMonths(); refreshDays({ focusSel: true });
+      renderList(); renderStats();
+    });
+    $('#lDayBar').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-day]');
+      if (!b || state.filterMonth === 'all') return;
+      var d = b.dataset.day || '';
+      state.filterDay = (d && state.filterDay === d) ? '' : d;   /* 같은 칩을 다시 누르면 달 전체 */
+      refreshDays(); renderList();
     });
     $('#searchBox').addEventListener('input', function () {
       state.search = this.value; renderList();
@@ -2556,8 +2684,10 @@ function doGet() {
     $('#bars').addEventListener('click', function (e) {
       var b = e.target.closest('[data-day]');
       if (!b) return;
+      /* 통계 막대를 누르면 그 달(전체 기간이면 맨 위 달)의 그날로 목록을 맞춘다 */
+      if (state.filterMonth === 'all') state.filterMonth = months()[0] || todayStr().slice(0, 7);
       state.filterDay = b.dataset.day;
-      refreshDays(); renderList(); setTab('list');
+      refreshMonths(); refreshDays({ focusSel: true }); renderList(); setTab('list');
     });
 
     /* 설정 */
