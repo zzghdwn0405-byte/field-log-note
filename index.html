@@ -1136,6 +1136,9 @@ function doGet() {
       if (cut > 0) s = s.slice(0, cut);
       var cut2 = s.search(/\s[/|·]\s*/);
       if (cut2 > 0) s = s.slice(0, cut2);
+      /* 같은 줄에 콜론 없이 붙은 금액·결제 라벨 앞에서 자른다 — 라벨 뒤에 숫자가 올 때만 (P4 보강) */
+      var cut3 = s.search(/[\s,;·|/]\s*(?:부품비|공임비|공임|운임|수수료|비용|요금|청구금액|청구액|청구|금액|가격|결제방식|결제수단|결제|정산구분|정산|현금|카드|계좌이체)\s*[:：]?\s*\d/);
+      if (cut3 > 0) s = s.slice(0, cut3);
       return s.replace(/[\s,;·|/]+$/, '').trim();
     }
 

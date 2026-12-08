@@ -3,8 +3,8 @@
    - 새 버전은 자동으로 새로고침하지 않는다. 앱이 "업데이트" 배너를 띄우고,
      구매자가 누를 때만 skipWaiting 한다. (입력 중 새로고침 금지)
    - 캐시 이름에 버전을 넣는다. 배포할 때 VERSION과 CACHE_VER을 함께 올린다. */
-var VERSION = '2.0.0';
-var CACHE_VER = 'siteLog-2.0.0';
+var VERSION = '2.0.1';
+var CACHE_VER = 'siteLog-2.0.1';
 var ASSETS = [
   './',
   './index.html',
