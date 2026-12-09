@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  현장기록 자동화 v2.1  ·  업무일지 & 정산 노트 (웹앱 · 오프라인 HTML 공용)
+  현장기록 자동화 v2.1.1  ·  업무일지 & 정산 노트 (웹앱 · 오프라인 HTML 공용)
   한 파일에서 오프라인 HTML과 PWA(index.html)를 같이 만든다. localStorage 키는 siteLog.v1 그대로.
   © 2026 워크플로우노트. 구매자 1인의 사업장 사용 라이선스. 재판매·재배포·코드 재사용 금지.
   사용법은 파일 안 [사용법] 탭에 있습니다.
@@ -520,7 +520,7 @@ input.check,textarea.check{border-color:#e0a63a;background:#fffdf6;box-shadow:0 
       <div class="card-head"><h2>©️ 라이선스</h2></div>
       <div class="note" id="licenseText"></div>
     </div>
-    <div class="foot">현장기록 자동화 v2.1 · 브라우저에 저장되는 오프라인 업무일지</div>
+    <div class="foot">현장기록 자동화 v2.1.1 · 브라우저에 저장되는 오프라인 업무일지</div>
   </section>
 
   <!-- ══════════ 사용법 ══════════ -->
@@ -748,7 +748,7 @@ function doGet() {
 
   /* ══════════════════════════════ 기본 정의 ══════════════════════════════ */
   var STORE_KEY = 'siteLog.v1';        /* 구매자 기록 보존을 위해 절대 바꾸지 않는다 */
-  var VERSION = '2.1';
+  var VERSION = '2.1.1';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var TABS = { input: 1, list: 1, stats: 1, settings: 1, manual: 1 };
@@ -1576,6 +1576,8 @@ function doGet() {
       });
       amts.forEach(function (a) {
         if (a.label) return;
+        /* 같은 금액이 이미 다른 칸에 들어갔으면 중복으로 넣지 않는다 (C1 재검수 A) */
+        if (mfs.some(function (f) { return vals[f.key] === String(a.v); })) return;
         for (var i = 0; i < mfs.length; i++) {
           var f = mfs[i];
           if (!assigned[f.key]) { vals[f.key] = String(a.v); assigned[f.key] = 1; check.push(f.key); break; }
@@ -1610,9 +1612,10 @@ function doGet() {
       if (time && ti.amb) check.push('__time');
 
       /* '취소'라는 단어만으로 취소 처리하지 않는다. 취소가 확정된 표현만 인정하고 확인 표시를 남긴다 (C1) */
-      var cancelHit = /(취소\s*(?:되었|됐|처리|완료|확정|합니다|했|요청)|취소\s*건|취소된)/.test(text);
-      var cancelNo = /취소\s*(?:시|수수료|불가|되지|없|안|전)/.test(text);
-      var status = (cancelHit && !cancelNo) ? 'cancel' : (/예약|예정|확정|접수완료/.test(text) ? 'booked' : 'done');
+      /* 제외 문구를 먼저 지운 뒤 확정 취소만 판정한다 (C1 재검수 B) */
+      var textNoCx = text.replace(/취소\s*(?:시|수수료|불가|되지|없|안|전)/g, ' ');
+      var cancelHit = /(취소\s*(?:되었|됐|처리|완료|확정|합니다|했|요청)|취소\s*건|취소된)/.test(textNoCx);
+      var status = cancelHit ? 'cancel' : (/예약|예정|확정|접수완료/.test(text) ? 'booked' : 'done');
       if (cancelHit) check.push('__status');
 
       var found = [];
