@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  현장기록 자동화 v2.0  ·  업무일지 & 정산 노트 (웹앱 · 오프라인 HTML 공용)
+  현장기록 자동화 v2.1  ·  업무일지 & 정산 노트 (웹앱 · 오프라인 HTML 공용)
   한 파일에서 오프라인 HTML과 PWA(index.html)를 같이 만든다. localStorage 키는 siteLog.v1 그대로.
   © 2026 워크플로우노트. 구매자 1인의 사업장 사용 라이선스. 재판매·재배포·코드 재사용 금지.
   사용법은 파일 안 [사용법] 탭에 있습니다.
@@ -403,6 +403,7 @@ input.check,textarea.check{border-color:#e0a63a;background:#fffdf6;box-shadow:0 
     <div class="btn-row no-print" style="margin:10px 0">
       <button type="button" class="btn" id="btnCsv">📤 CSV(엑셀)</button>
       <button type="button" class="btn" id="btnPrint">🖨 A4 인쇄</button>
+      <button type="button" class="btn" id="btnSettleAll">✅ 보이는 건 정산완료</button>
     </div>
 
     <div id="recList"></div>
@@ -428,7 +429,7 @@ input.check,textarea.check{border-color:#e0a63a;background:#fffdf6;box-shadow:0 
     </div>
 
     <div class="btn-row no-print" style="margin:10px 0">
-      <button type="button" class="btn primary" id="btnPrintMonth">🖨 이번 달 A4 인쇄</button>
+      <button type="button" class="btn primary" id="btnPrintMonth">🖨 선택한 달 A4 인쇄</button>
     </div>
 
     <div class="card">
@@ -505,6 +506,7 @@ input.check,textarea.check{border-color:#e0a63a;background:#fffdf6;box-shadow:0 
       <div class="fieldset">
         <button type="button" class="btn warn" id="btnWipe" style="width:100%">기록 전체 삭제</button>
         <div class="note">되돌릴 수 없습니다. 먼저 JSON 백업을 받아 두세요.</div>
+        <div class="note">백업 파일에는 고객 이름·연락처·주소가 평문으로 들어 있습니다. 본인만 볼 수 있는 곳에 보관하고, 카톡·메일로 보낼 때는 받는 사람과 보관 기간을 확인하세요.</div>
       </div>
     </div>
 
@@ -518,7 +520,7 @@ input.check,textarea.check{border-color:#e0a63a;background:#fffdf6;box-shadow:0 
       <div class="card-head"><h2>©️ 라이선스</h2></div>
       <div class="note" id="licenseText"></div>
     </div>
-    <div class="foot">현장기록 자동화 v2.0 · 브라우저에 저장되는 오프라인 업무일지</div>
+    <div class="foot">현장기록 자동화 v2.1 · 브라우저에 저장되는 오프라인 업무일지</div>
   </section>
 
   <!-- ══════════ 사용법 ══════════ -->
@@ -608,7 +610,7 @@ input.check,textarea.check{border-color:#e0a63a;background:#fffdf6;box-shadow:0 
           <li>[설정] → <b>💾 JSON 백업</b> → 파일 저장.</li>
           <li>새 폰에서 이 HTML 파일을 열고 <b>📥 JSON 복원</b> → 백업 파일 선택.</li>
         </ol>
-        <div class="note">기록은 HTML 파일이 아니라 <b>이 기기의 브라우저 저장소</b>에 쌓입니다. 그래서 ① 브라우저 기록·사이트 데이터를 지우면 사라지고 ② 시크릿 모드에서는 창을 닫으면 사라지며 ③ 다른 기기에서는 보이지 않습니다. 월말마다 <b>JSON 백업</b>과 CSV를 함께 받아 두고, 카톡 “나에게 보내기”나 메일에 올려 두면 가장 안전합니다. 아이폰 사파리는 오래 열지 않은 사이트의 저장소를 정리할 수 있어 특히 백업이 필요합니다.</div>
+        <div class="note">기록은 HTML 파일이 아니라 <b>이 기기의 브라우저 저장소</b>에 쌓입니다. 그래서 ① 브라우저 기록·사이트 데이터를 지우면 사라지고 ② 시크릿 모드에서는 창을 닫으면 사라지며 ③ 다른 기기에서는 보이지 않습니다. 웹앱과 HTML 파일의 기록도 <b>서로 다른 저장소</b>라 한쪽에서 다른 쪽이 보이지 않습니다 — 옮기려면 JSON 백업·복원을 쓰세요. 월말마다 <b>JSON 백업</b>과 CSV를 함께 받아 두고, 카톡 “나에게 보내기”나 메일에 올려 두면 가장 안전합니다. 백업 파일에는 고객 개인정보가 평문으로 들어 있으니 본인만 볼 수 있는 곳에 보관하세요. 아이폰은 <b>홈 화면에 추가를 먼저</b> 하고 그 아이콘으로 쓰세요. 사파리는 오래 열지 않은 사이트의 저장소를 정리할 수 있어 특히 백업이 필요합니다.</div>
       </div>
     </details>
 
@@ -622,10 +624,11 @@ input.check,textarea.check{border-color:#e0a63a;background:#fffdf6;box-shadow:0 
           <li>아래 코드를 통째로 붙여넣고 저장합니다.</li>
           <li><b>배포 → 새 배포 → 유형: 웹 앱</b>, 실행: 나, 액세스: <b>모든 사용자</b>로 배포하고 주소를 복사합니다.</li>
           <li>[설정] → 구글 시트 백업에 주소를 붙여넣고 <b>저장</b>합니다.</li>
+          <li>[설정]에 보이는 <b>연결 코드</b>를 아래 코드의 <b>TOKEN</b> 값과 같게 바꾸고 다시 저장·배포합니다.</li>
         </ol>
         <pre class="code" id="gasCode"></pre>
         <button type="button" class="btn sm" id="btnCopyGas">코드 복사</button>
-        <div class="note">시트는 <b>2026-11</b>처럼 월별 탭으로 자동 생성되고, 같은 기록을 고치면 같은 줄이 바뀝니다. 전송이 안 된 기록은 [전체 전송]으로 다시 보낼 수 있습니다.</div>
+        <div class="note">시트는 <b>2026-11</b>처럼 월별 탭으로 자동 생성되고, 같은 기록을 고치면 같은 줄이 바뀝니다. 전송이 안 된 기록은 [전체 전송]으로 다시 보낼 수 있습니다. 시트는 내보내기 사본이라 앱에서 지운 기록이 시트에서 자동으로 지워지지는 않습니다. 연결 코드가 다르면 전송이 거부됩니다.</div>
       </div>
     </details>
 
@@ -634,7 +637,7 @@ input.check,textarea.check{border-color:#e0a63a;background:#fffdf6;box-shadow:0 
       <div class="body">
         <ul>
           <li><b>안드로이드 크롬</b>: 안내서의 주소를 연 뒤 ⋮ → <b>홈 화면에 추가</b>(또는 화면의 [홈 화면에 추가] 버튼). 아이콘을 누르면 앱처럼 전체 화면으로 열립니다.</li>
-          <li><b>아이폰 사파리</b>: 주소를 연 뒤 아래 공유(□↑) → <b>홈 화면에 추가</b>.</li>
+          <li><b>아이폰 사파리</b>: 주소를 연 뒤 아래 공유(□↑) → <b>홈 화면에 추가</b>를 <b>먼저</b> 하고, 홈 화면 아이콘으로 열어서 쓰세요. 사파리 탭과 홈 화면 앱은 저장소가 갈라져 기록이 따로 보일 수 있습니다.</li>
           <li>오프라인 HTML 파일을 연 경우에는 브라우저가 홈 화면 추가를 막을 수 있습니다. 그때는 안내서의 웹앱 주소로 여는 것을 권합니다.</li>
           <li>기록은 브라우저 저장소에 있으므로, 홈 화면 아이콘을 지우거나 브라우저 데이터를 지우면 사라집니다. <b>JSON 백업</b>을 받아 두세요.</li>
         </ul>
@@ -689,12 +692,17 @@ input.check,textarea.check{border-color:#e0a63a;background:#fffdf6;box-shadow:0 
  *  배포: 배포 > 새 배포 > 유형: 웹 앱 / 실행: 나 / 액세스: 모든 사용자
  */
 var HEAD = ['id','날짜','시간','업종','고객/요청처','연락처','장소1','장소2','내용','금액','추가금액','합계','결제','상태','정산','메모','수정시각'];
+/* 앱 [설정]에 보이는 연결 코드와 같은 값으로 바꿔 주세요. 모르면 전송이 거부됩니다. */
+var TOKEN = '여기에_연결코드';
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var body = JSON.parse(e.postData.contents);
+    if (TOKEN !== '여기에_연결코드' && String(body.token || '') !== TOKEN) {
+      return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'token' })).setMimeType(ContentService.MimeType.JSON);
+    }
     var name = body.sheet || '기록';
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sh = ss.getSheetByName(name);
@@ -706,7 +714,7 @@ function doPost(e) {
       sh.setFrozenRows(1);
       sh.getRange(1, 1, 1, HEAD.length).setNotes([HEAD.map(function (h, i) { return i === 0 ? '앱 내부 id (수정 시 같은 줄 갱신)' : ''; })]);
     }
-    var row = body.row;
+    var row = body.row.map(function (v) { return (typeof v === 'string' && /^[=+\-@]/.test(v)) ? "'" + v : v; });
     var last = sh.getLastRow();
     var id = String(body.id);
     var target = -1;
@@ -740,7 +748,7 @@ function doGet() {
 
   /* ══════════════════════════════ 기본 정의 ══════════════════════════════ */
   var STORE_KEY = 'siteLog.v1';        /* 구매자 기록 보존을 위해 절대 바꾸지 않는다 */
-  var VERSION = '2.0';
+  var VERSION = '2.1';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var TABS = { input: 1, list: 1, stats: 1, settings: 1, manual: 1 };
@@ -878,7 +886,7 @@ function doGet() {
   /* ══════════════════════════════ 상태 ══════════════════════════════ */
   function baseSettings() {
     return {
-      preset: 'repair', business: '', ownerPhone: '', docTitle: '', sheetUrl: '',
+      preset: 'repair', business: '', ownerPhone: '', docTitle: '', sheetUrl: '', sheetToken: '',
       custom: Object.assign({}, CUSTOM_DEFAULT), onboarded: false, lastBackupAt: ''
     };
   }
@@ -965,6 +973,7 @@ function doGet() {
     st.ownerPhone = safeStr(s.ownerPhone, 30);
     st.docTitle = safeStr(s.docTitle, 60);
     st.sheetUrl = safeStr(s.sheetUrl, 300);
+    st.sheetToken = safeStr(s.sheetToken, 20);
     st.custom = customOf(s.custom);
     st.onboarded = s.onboarded === true;
     st.lastBackupAt = safeStr(s.lastBackupAt, 40);
@@ -984,7 +993,12 @@ function doGet() {
       var m = migrate(JSON.parse(raw));
       state.records = m.records;
       state.settings = m.settings;
-    } catch (e) { console.warn('저장 데이터를 읽지 못했습니다', e); }
+    } catch (e) {
+      console.warn('저장 데이터를 읽지 못했습니다', e);
+      state.loadFailed = true;
+      /* 원본을 덮어쓰기 전에 따로 보관한다 (I6) */
+      try { localStorage.setItem(STORE_KEY + '.broken', raw); } catch (e2) { }
+    }
   }
   function persist() {
     var payload = JSON.stringify({
@@ -993,11 +1007,12 @@ function doGet() {
       settings: state.settings,
       savedAt: new Date().toISOString()
     });
-    try { localStorage.setItem(STORE_KEY, payload); }
+    try { localStorage.setItem(STORE_KEY, payload); return true; }
     catch (e) {
       state.storageOK = false;
       $('#storWarn').classList.add('on');
       toast('저장 공간이 부족합니다. JSON 백업 후 오래된 기록을 정리해 주세요.');
+      return false;
     }
   }
 
@@ -1187,6 +1202,9 @@ function doGet() {
       var dt = new Date(y, mo - 1, da);
       var limit = new Date(base.getFullYear(), base.getMonth() - 6, base.getDate());
       if (dt.getTime() < limit.getTime()) y = y + 1;
+      /* 6개월 넘게 앞선 날짜는 지난해로 본다 — 1월에 '12/28'을 붙이면 내년 12월이 되던 문제 (I4) */
+      var ahead = new Date(base.getFullYear(), base.getMonth() + 6, base.getDate());
+      if (dt.getTime() > ahead.getTime()) y = y - 1;
       return y + '-' + pad2(mo) + '-' + pad2(da);
     }
     function parseDate(text, base) {
@@ -1215,6 +1233,10 @@ function doGet() {
 
     /* '3시간'을 03:00으로 읽지 않는다 (P6) */
     function parseTimeInfo(text) {
+      /* 카톡 복사본의 머리글 시각([오후 2:15], 2026. 12. 9. 오후 2:15)은 약속 시각이 아니다 (I4) */
+      text = String(text || '')
+        .replace(/\[[^\]\n]{0,60}\]/g, ' ')
+        .replace(/\d{4}\s*[.\/-]\s*\d{1,2}\s*[.\/-]\s*\d{1,2}\s*\.?\s*(?:오전|오후|am|pm|AM|PM)?\s*\d{1,2}\s*:\s*\d{1,2}/g, ' ');
       var m = text.match(/(오전|오후|am|pm|AM|PM)?\s*(\d{1,2})\s*(?::|시(?!간))\s*(\d{1,2})?\s*분?/);
       if (!m) return { v: '', amb: false };
       var h = +m[2], mi = m[3] ? +m[3] : 0;
@@ -1269,6 +1291,16 @@ function doGet() {
         for (var k = 0; k < spans.length; k++) if (i < spans[k][1] && spans[k][0] < i + n) return true;
         return false;
       }
+      /* "5만 5천원"처럼 만+천이 붙은 표기를 한 금액으로 잡는다 (P12) */
+      var reCombo = /(\d+(?:\.\d+)?)\s*만\s*(\d{1,4})\s*천\s*원?/g;
+      while ((m = reCombo.exec(text))) {
+        if (overlaps(m.index, m[0].length)) continue;
+        var vc = Math.round(parseFloat(m[1]) * 10000) + Math.round(parseFloat(m[2]) * 1000);
+        if (vc > 0) {
+          out.push({ v: vc, i: m.index, label: labelBefore(text, m.index) });
+          spans.push([m.index, m.index + m[0].length]);
+        }
+      }
       var re = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(만|천)?\s*원/g;
       while ((m = re.exec(text))) {
         if (overlaps(m.index, m[0].length)) continue;
@@ -1309,9 +1341,15 @@ function doGet() {
         if (l && labels.indexOf(l) < 0) labels.push(l);
       });
       labels.sort(function (a, b) { return b.length - a.length; });
-      var re = new RegExp('(' + labels.map(escRe).join('|') + ')\\s*[:：]?\\s*(\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d+)?)\\s*(만|천)?\\s*원?', 'g');
+      var re = new RegExp('(' + labels.map(escRe).join('|') + ')\\s*[:：]?\\s*(\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d+)?)\\s*(만\\s*\\d{1,4}\\s*천|만|천)?\\s*원?', 'g');
       while ((m = re.exec(text))) {
-        var v = toWon(m[2], m[3]);
+        var v = 0;
+        if (m[3] && /^만/.test(m[3])) {
+          var mm = m[3].match(/만\s*(\d{1,4})\s*천/);
+          v = mm ? Math.round(parseFloat(m[2]) * 10000) + Math.round(parseFloat(mm[1]) * 1000) : toWon(m[2], '만');
+        } else {
+          v = toWon(m[2], m[3]);
+        }
         if (v > 0) out.push({ v: v, label: m[1], total: !!TOTAL_LABELS[m[1]], i: m.index });
       }
       return out;
@@ -1450,11 +1488,15 @@ function doGet() {
         if (LABEL_WORDS[s]) continue;
         if (PAY_RE.test(s) && (s.length <= 8 || /^(카드|현금|계좌|선불|착불|월\s*정산|후불)/.test(s))) continue;
         if (/^(완료|접수|배차|출동|요청|긴급|정상|취소|확인)$/.test(s)) continue;
+        if (/취소/.test(s)) continue;
+        if (/^[.,;:·]/.test(s)) continue;
         if (/(배차|접수|주문|예약|요청서|전달)/.test(s) && s.length <= 12) continue;
         if (/(아래와 같|알려\s*드|전달\s*드|말씀|부탁\s*드|감사|안녕|수고|문의)/.test(s)) continue;
         if (/→/.test(s)) continue;
         if (/(로|길|동|읍|면)\s*\d+/.test(s)) continue;
         if (used.indexOf(s) >= 0) continue;
+        if (used.some(function (u) { return u && s.indexOf(u) >= 0; })) continue;
+        if (/\d/.test(s) && /(원|만|천|,)/.test(s)) continue;
         return s;
       }
       return '';
@@ -1467,6 +1509,7 @@ function doGet() {
       var p = preset;
       var fs = p.fields || [];
       var date = parseDate(text, base) || '';
+      var dateInferred = !!date && /\d{1,2}\s*[.\/-]\s*\d{1,2}/.test(text) && !/20\d{2}/.test(text);
       var ti = parseTimeInfo(text);
       var time = ti.v;
       var phone = parsePhone(text) || '';
@@ -1474,6 +1517,7 @@ function doGet() {
       var places = parsePlaces(text);
       var vehicle = parseVehicle(text) || '';
       var vals = {}, check = [], usedTexts = [], sure = {};
+      if (dateInferred) check.push('__date');
 
       fs.forEach(function (f) {
         if (f.type === 'money' || f.type === 'select' || f.type === 'textarea') return;
@@ -1523,7 +1567,8 @@ function doGet() {
         }
       });
       pairs.forEach(function (pr, pi) {
-        if (pr.total || usedPair[pi]) return;
+        /* 라벨이 있는 금액은 같은 이름의 칸에만 넣는다. 매칭 실패 시 다른 칸에 밀어 넣지 않는다 (C1) */
+        if (pr.total || pr.label || usedPair[pi]) return;
         for (var i = 0; i < mfs.length; i++) {
           var f = mfs[i];
           if (!assigned[f.key]) { vals[f.key] = String(pr.v); assigned[f.key] = 1; usedPair[pi] = 1; break; }
@@ -1533,15 +1578,15 @@ function doGet() {
         if (a.label) return;
         for (var i = 0; i < mfs.length; i++) {
           var f = mfs[i];
-          if (!assigned[f.key]) { vals[f.key] = String(a.v); assigned[f.key] = 1; break; }
+          if (!assigned[f.key]) { vals[f.key] = String(a.v); assigned[f.key] = 1; check.push(f.key); break; }
         }
       });
-      if (mfs.length && !vals[mfs[0].key]) {
-        /* 합계만 있는 문자라면 첫 금액 칸에라도 넣어 준다 */
+      if (mfs.length && mfs.every(function (f) { return !vals[f.key]; })) {
+        /* 금액이 한 칸에도 배정되지 않았을 때만 첫 금액 칸에 넣는다 (C1) */
         var tp = null;
         pairs.forEach(function (pr) { if (pr.total && !tp) tp = pr; });
         var first = tp ? tp.v : (amts.length ? amts[0].v : 0);
-        if (first) vals[mfs[0].key] = String(first);
+        if (first) { vals[mfs[0].key] = String(first); check.push(mfs[0].key); }
       }
       mfs.forEach(function (f) {
         if (vals[f.key] && !sure[f.key]) check.push(f.key);
@@ -1564,7 +1609,11 @@ function doGet() {
 
       if (time && ti.amb) check.push('__time');
 
-      var status = /취소/.test(text) ? 'cancel' : (/예약|예정|확정|접수완료/.test(text) ? 'booked' : 'done');
+      /* '취소'라는 단어만으로 취소 처리하지 않는다. 취소가 확정된 표현만 인정하고 확인 표시를 남긴다 (C1) */
+      var cancelHit = /(취소\s*(?:되었|됐|처리|완료|확정|합니다|했|요청)|취소\s*건|취소된)/.test(text);
+      var cancelNo = /취소\s*(?:시|수수료|불가|되지|없|안|전)/.test(text);
+      var status = (cancelHit && !cancelNo) ? 'cancel' : (/예약|예정|확정|접수완료/.test(text) ? 'booked' : 'done');
+      if (cancelHit) check.push('__status');
 
       var found = [];
       if (date) found.push('날짜 ' + date);
@@ -1585,9 +1634,14 @@ function doGet() {
 
     return {
       parse: parseOne, normalize: normalize, parseDate: parseDate, parseTime: parseTime,
-      parsePhone: parsePhone, parseAmounts: parseAmounts
+      parsePhone: parsePhone, parseAmounts: parseAmounts, amountList: amountList
     };
   })();
+
+  /* 지원·검수용 디버그 훅 (화면에는 영향 없음) */
+  try {
+    window.__fln = { parse: PARSER.parse, parseDate: PARSER.parseDate, amountList: PARSER.amountList, presetOf: presetOf };
+  } catch (e) { }
 
   /* ══════════════════════════════ 탭 ══════════════════════════════ */
   function setTab(name, noHistory) {
@@ -1647,7 +1701,7 @@ function doGet() {
         html += '<div class="fg ' + (f.full ? 'full' : '') + '"><label class="fl">' + esc(f.label) + '</label><input type="' + (f.type === 'tel' ? 'tel' : 'text') + '" data-key="' + f.key + '" class="' + ck + '" value="' + esc(values[f.key] || '') + '" placeholder="' + esc(f.ph || '') + '"></div>';
       }
     });
-    html += '<div class="fg"><label class="fl">상태</label><div class="seg small" data-seg="__status">' + ['done', 'booked', 'cancel'].map(function (s) {
+    html += '<div class="fg"><label class="fl">상태' + (check.__status ? ' <span class="cf">확인</span>' : '') + '</label><div class="seg small" data-seg="__status">' + ['done', 'booked', 'cancel'].map(function (s) {
       return '<button type="button" data-val="' + s + '"' + ((values.__status || 'done') === s ? ' class="on"' : '') + '>' + STATUS_LABEL[s] + '</button>';
     }).join('') + '</div><input type="hidden" data-key="__status" value="' + esc(values.__status || 'done') + '"></div>';
     html += '<div class="fg"><label class="fl">정산</label><div class="seg small" data-seg="__settle">' + [['no', '미정산'], ['yes', '정산완료']].map(function (s) {
@@ -1750,9 +1804,9 @@ function doGet() {
       state.records.push(rec);
     }
     sortRecords();
-    persist();
+    var ok = persist();
     syncRecord(rec);
-    return true;
+    return ok;
   }
   function sortRecords() {
     state.records.sort(function (a, b) {
@@ -1792,11 +1846,26 @@ function doGet() {
     return res;
   }
 
+  /* 여러 건 나누기: 빈 줄 → 없으면 날짜 머리글 기준 (I5) */
+  function splitBlocks(txt) {
+    var parts = txt.split(/\n\s*\n|\n-{3,}\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (parts.length > 1) return parts;
+    var lines = txt.split('\n'), blocks = [], cur = [];
+    var dateHead = /^\s*\[?\s*(?:\d{4}\s*[.\/-]\s*)?\d{1,2}\s*[.\/-]\s*\d{1,2}/;
+    lines.forEach(function (line) {
+      if (dateHead.test(line) && cur.join('').trim()) { blocks.push(cur.join('\n').trim()); cur = []; }
+      cur.push(line);
+    });
+    if (cur.join('').trim()) blocks.push(cur.join('\n').trim());
+    return blocks.filter(Boolean);
+  }
+
   function parseAll() {
     var txt = PARSER.normalize($('#pasteBox').value || '');
-    var blocks = txt.split(/\n\s*\n|\n-{3,}\n/).map(function (s) { return s.trim(); }).filter(Boolean);
-    if (blocks.length < 2) { toast('빈 줄로 구분된 여러 건이 없습니다'); return; }
-    var p = formPreset(), ok = 0, fail = 0;
+    var blocks = splitBlocks(txt);
+    if (blocks.length < 2) { toast('빈 줄이나 날짜 머리글로 구분된 여러 건이 없습니다'); return; }
+    if (!confirm(blocks.length + '건으로 나눠 저장할까요?\n저장 후 목록에서 하나씩 확인해 주세요.')) return;
+    var p = formPreset(), ok = 0, fail = 0, dup = 0;
     blocks.forEach(function (b) {
       var r = PARSER.parse(b, p, new Date());
       if (!r.ok) { fail++; return; }
@@ -1806,6 +1875,15 @@ function doGet() {
         v: Object.assign({}, r.vals), memo: '', raw: r.raw,
         createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
       };
+      /* 같은 날짜·연락처·금액이 이미 있으면 중복으로 건너뛰다 (I5) */
+      var nf = p.fields.filter(function (f) { return f.role === 'phone'; })[0];
+      var mf = p.fields.filter(function (f) { return f.type === 'money' && f.role === 'rev'; })[0];
+      var phone = nf ? (rec.v[nf.key] || '') : '', money = mf ? (rec.v[mf.key] || '') : '';
+      var isDup = state.records.some(function (x) {
+        var xp = nf ? (x.v[nf.key] || '') : '', xm = mf ? (x.v[mf.key] || '') : '';
+        return x.date === rec.date && xp === phone && xm === money && phone !== '';
+      });
+      if (isDup) { dup++; return; }
       state.records.push(rec);
       syncRecord(rec);
       ok++;
@@ -1813,7 +1891,7 @@ function doGet() {
     sortRecords(); persist();
     refreshMonths();
     renderList(); renderStats(); refreshTop(); renderBackupWarn();
-    toast(ok + '건 저장' + (fail ? ' · ' + fail + '건은 직접 입력' : ''));
+    toast(ok + '건 저장' + (dup ? ' · 중복 ' + dup + '건 건너뜀' : '') + (fail ? ' · ' + fail + '건은 직접 입력' : ''));
     if (ok) { $('#pasteBox').value = ''; renderForm({ __date: todayStr(), __time: nowTime() }); }
   }
 
@@ -1947,17 +2025,18 @@ function doGet() {
   function renderList() {
     var rows = filteredRecords();
     var list = $('#recList');
-    var sum = 0, unsettled = 0, liveCount = 0, cancelCount = 0;
+    var sum = 0, unsettled = 0, liveCount = 0, cancelCount = 0, bookedCount = 0;
     rows.forEach(function (r) {
       if (r.status === 'cancel') { cancelCount++; return; }
+      if (r.status === 'booked') { bookedCount++; liveCount++; return; }
       liveCount++;
       var m = revOf(r);
       sum += m;
       if (r.settle !== 'yes') unsettled += m;
     });
     /* 건수 기준을 통계·인쇄와 같게 (B5) */
-    $('#sumCount').textContent = liveCount + '건' + (cancelCount ? ' +취소' + cancelCount : '');
-    $('#sumCount').title = '취소 ' + cancelCount + '건 제외';
+    $('#sumCount').textContent = liveCount + '건' + (bookedCount ? ' · 예약' + bookedCount : '') + (cancelCount ? ' +취소' + cancelCount : '');
+    $('#sumCount').title = '예약 ' + bookedCount + '건은 합계에서 제외 · 취소 ' + cancelCount + '건 제외';
     $('#sumMoney').textContent = fmt(sum);
     $('#sumUnsettled').textContent = fmt(unsettled);
     $('#listHint').textContent = state.filterMonth === 'all' ? '전체 기간' : ymLabel(state.filterMonth) + (state.filterDay ? ' ' + Number(state.filterDay) + '일' : '');
@@ -2074,11 +2153,13 @@ function doGet() {
   function renderStats() {
     var ym = state.filterMonth === 'all' ? (months()[0] || todayStr().slice(0, 7)) : (state.filterMonth || todayStr().slice(0, 7));
     var rows = state.records.filter(function (r) { return monthOf(r.date) === ym; });
-    var live = rows.filter(function (r) { return r.status !== 'cancel'; });
+    var booked = rows.filter(function (r) { return r.status === 'booked'; });
+    var live = rows.filter(function (r) { return r.status === 'done'; });
     var sum = live.reduce(function (a, r) { return a + revOf(r); }, 0);
     var unsettled = live.filter(function (r) { return r.settle !== 'yes'; }).reduce(function (a, r) { return a + revOf(r); }, 0);
     $('#stMoney').textContent = fmt(sum);
     $('#stCount').innerHTML = live.length + '<small>건</small>';
+    $('#stCount').title = booked.length ? '예약 ' + booked.length + '건은 매출 합계에서 제외됩니다' : '';
     $('#stAvg').textContent = fmt(live.length ? sum / live.length : 0);
     $('#stUnsettled').textContent = fmt(unsettled);
 
@@ -2115,7 +2196,7 @@ function doGet() {
     $('#yearHint').textContent = year + '년';
     var msum = {};
     state.records.forEach(function (r) {
-      if (r.status === 'cancel') return;
+      if (r.status !== 'done') return;
       var k = monthOf(r.date);
       if (k.slice(0, 4) !== year) return;
       msum[k] = msum[k] || { n: 0, m: 0 };
@@ -2176,12 +2257,12 @@ function doGet() {
     $('#setSheet').value = state.settings.sheetUrl || '';
     var pending = state.records.filter(function (r) { return r.synced === false; }).length;
     $('#sheetState').innerHTML = state.settings.sheetUrl
-      ? '연결됨 · 전송 표시 ' + pending + '건<br><span style="color:#8a97a8">브라우저 보안 정책상 실제 저장 여부는 응답으로 확인할 수 없습니다. 시트에서 확인해 주세요.</span>'
+      ? '연결됨 · 전송 표시 ' + pending + '건<br>연결 코드 <b>' + esc(state.settings.sheetToken || '') + '</b> — 스크립트의 TOKEN 값과 같아야 합니다.<br><span style="color:#8a97a8">브라우저 보안 정책상 실제 저장 여부는 응답으로 확인할 수 없습니다. 시트에서 확인해 주세요. 앱에서 지우거나 날짜를 바꿔도 시트의 기존 줄은 자동으로 지워지지 않습니다.</span>'
       : '연결하지 않아도 CSV·JSON 백업으로 충분합니다.';
     var bytes = 0;
     try { bytes = (localStorage.getItem(STORE_KEY) || '').length; } catch (e) { }
     var last = state.settings.lastBackupAt ? state.settings.lastBackupAt.slice(0, 10) : '없음';
-    $('#storeInfo').textContent = state.records.length + '건 · 약 ' + Math.max(1, Math.round(bytes / 1024)) + 'KB · 마지막 백업 ' + last;
+    $('#storeInfo').textContent = state.records.length + '건 · 약 ' + Math.max(1, Math.round(bytes / 1024)) + 'KB · 마지막 백업 ' + last + (bytes > 3 * 1024 * 1024 ? ' · 저장 공간이 거의 찼어요' : '');
     $('#licenseText').innerHTML = licenseHTML();
     $('#licenseText2').innerHTML = licenseHTML();
     var sd = $('#btnSampleDel2');
@@ -2195,6 +2276,7 @@ function doGet() {
       '<b>허용</b> — 구매자 본인의 사업장에서 사용(본인 소유 기기 여러 대 포함), 항목 이름·상호 등 설정 변경.<br>' +
       '<b>금지</b> — 재판매, 재배포, 무료 공유, 웹앱 주소 공개 게시, 코드의 전부·일부를 다른 상품에 포함, 2차적 저작물 작성.<br>' +
       '팀·업체에서 여러 사람이 함께 쓰려면 인원수만큼 구매해 주세요.<br>' +
+      '웹앱은 구매일로부터 12개월 제공되고, 이후에는 이미 받으신 HTML 파일을 계속 사용하실 수 있습니다.<br>' +
       '<span style="color:#8a97a8">© 2026. 무단 배포 시 저작권법에 따라 책임이 발생할 수 있습니다.</span>';
   }
 
@@ -2229,6 +2311,14 @@ function doGet() {
   /* ══════════════════════════════ CSV / JSON ══════════════════════════════ */
   function download(filename, text, mime) {
     var blob = new Blob([text], { type: (mime || 'text/plain') + ';charset=utf-8' });
+    /* 아이폰 홈 화면 앱에서 a[download]가 막히면 공유 시트로 대신한다 (I6) */
+    try {
+      var file = new File([blob], filename, { type: blob.type });
+      if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: filename }).catch(function () { });
+        return;
+      }
+    } catch (e) { }
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url; a.download = filename;
@@ -2322,6 +2412,12 @@ function doGet() {
           state.settings.ownerPhone = safeStr(st.ownerPhone, 30);
           state.settings.docTitle = safeStr(st.docTitle, 60);
           state.settings.sheetUrl = safeStr(st.sheetUrl, 300);
+          if (/^https:\/\/script\.google\.com\//.test(state.settings.sheetUrl)) {
+            state.settings.sheetToken = safeStr(st.sheetToken, 20);
+          } else {
+            state.settings.sheetUrl = '';
+            state.settings.sheetToken = '';
+          }
           state.settings.custom = customOf(st.custom);
         }
         sortRecords(); persist(); renderAll(); refreshMonths();
@@ -2346,13 +2442,14 @@ function doGet() {
     var fs = fieldsOf(rec);
     var get = function (role) { var f = roleField(fs, role); return f ? (rec.v[f.key] || '') : ''; };
     var mfs = fs.filter(function (f) { return f.type === 'money'; });
+    var safeCell = function (v) { return (typeof v === 'string' && /^[=+\-@]/.test(v)) ? "'" + v : v; };
     return [
       rec.id, rec.date, rec.time || '', presetNameOf(rec), get('name'), normalizePhoneText(get('phone')),
       get('addr1'), get('addr2'), get('item') || get('car'),
       mfs[0] ? num(rec.v[mfs[0].key]) : '', mfs[1] ? num(rec.v[mfs[1].key]) : '',
       revOf(rec), get('pay'), STATUS_LABEL[rec.status] || '', rec.settle === 'yes' ? '정산완료' : '미정산',
       rec.memo || '', rec.updatedAt || ''
-    ];
+    ].map(safeCell);
   }
 
   function syncRecord(rec) {
@@ -2363,7 +2460,7 @@ function doGet() {
     postSheet(rec, url);
   }
   function postSheet(rec, url) {
-    var body = JSON.stringify({ id: rec.id, sheet: monthOf(rec.date) || '기록', row: sheetRow(rec) });
+    var body = JSON.stringify({ id: rec.id, sheet: monthOf(rec.date) || '기록', token: state.settings.sheetToken || '', row: sheetRow(rec) });
     fetch(url, {
       method: 'POST', mode: 'no-cors',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -2427,7 +2524,9 @@ function doGet() {
     /* 열이 많으면 가로 인쇄 (B9) */
     setPageSize(cols.length > 10 ? 'landscape' : 'portrait');
 
-    var live = rows.filter(function (r) { return r.status !== 'cancel'; });
+    var live = rows.filter(function (r) { return r.status === 'done'; });
+    var bookedCnt = rows.filter(function (r) { return r.status === 'booked'; }).length;
+    var cancelCnt = rows.length - live.length - bookedCnt;
     var total = live.reduce(function (a, r) { return a + revOf(r); }, 0);
     var unsettled = live.filter(function (r) { return r.settle !== 'yes'; }).reduce(function (a, r) { return a + revOf(r); }, 0);
     var ymTxt = state.filterMonth === 'all' ? '전체 기간' : ymLabel(state.filterMonth) + (state.filterDay ? ' ' + Number(state.filterDay) + '일' : '');
@@ -2439,7 +2538,7 @@ function doGet() {
     var cg = '<colgroup>' + cols.map(function (c) { return '<col style="width:' + (c.w / wsum * 100).toFixed(2) + '%">'; }).join('') + '</colgroup>';
     var th = '<thead><tr>' + cols.map(function (c) { return '<th>' + esc(c.t) + '</th>'; }).join('') + '</tr></thead>';
     var body = '';
-    rows.forEach(function (r, i) {
+    live.forEach(function (r, i) {
       var pp = fieldsOf(r);
       var get = function (role) { var f = roleField(pp, role); return f ? (r.v[f.key] || '') : ''; };
       var mfs = pp.filter(function (x) { return x.type === 'money'; });
@@ -2467,7 +2566,7 @@ function doGet() {
       });
       body += '</tr>';
     });
-    var foot = '<tfoot><tr><td colspan="' + (cols.length - 1) + '" style="text-align:right;padding-right:2mm">합계 · ' + live.length + '건 · 미정산 ' + fmt(unsettled) + ' · 총 ' + fmt(total) + '</td><td></td></tr></tfoot>';
+    var foot = '<tfoot><tr><td colspan="' + (cols.length - 1) + '" style="text-align:right;padding-right:2mm">합계 · ' + live.length + '건' + (bookedCnt ? ' · 예약 ' + bookedCnt + '건 제외' : '') + (cancelCnt ? ' · 취소 ' + cancelCnt + '건 제외' : '') + ' · 미정산 ' + fmt(unsettled) + ' · 총 ' + fmt(total) + '</td><td></td></tr></tfoot>';
 
     var sheet = '<div class="psheet">' + head + '<table class="ptable">' + cg + th + '<tbody>' + body + '</tbody>' + foot + '</table>' +
       '<div class="psheet-sign"><div>작성자 (인)</div><div>확인자 (인)</div></div>' +
@@ -2546,7 +2645,13 @@ function doGet() {
       if (!f) return;
       var fr = new FileReader();
       fr.onload = function () {
-        $('#pasteBox').value = String(fr.result || '').trim();
+        var txt = String(fr.result || '').trim();
+        $('#pasteBox').value = txt;
+        var blocks = splitBlocks(PARSER.normalize(txt));
+        if (blocks.length > 1 && !$('#chkMulti').checked) {
+          $('#chkMulti').checked = true;
+          $('#multiRow').hidden = false;
+        }
         if ($('#chkMulti').checked) parseAll();
         else doParse();
       };
@@ -2561,6 +2666,16 @@ function doGet() {
       if (raw && !state.editingId) rec.raw = raw;
       if (raw && state.editingId) delete rec.raw;
       var isEdit = !!state.editingId;
+      if (!isEdit) {
+        var fs0 = fieldsOf(rec);
+        var nf0 = roleField(fs0, 'phone'), mf0 = roleField(fs0, 'rev');
+        var ph0 = nf0 ? (rec.v[nf0.key] || '') : '', mn0 = mf0 ? (rec.v[mf0.key] || '') : '';
+        var dup0 = ph0 && state.records.some(function (x) {
+          var xf = fieldsOf(x), xn = roleField(xf, 'phone'), xm = roleField(xf, 'rev');
+          return x.date === rec.date && (xn ? (x.v[xn.key] || '') : '') === ph0 && (xm ? (x.v[xm.key] || '') : '') === mn0;
+        });
+        if (dup0 && !confirm('같은 날짜·연락처·금액 기록이 이미 있습니다.\n그래도 저장할까요?')) return;
+      }
       if (!saveRecord(rec)) return;
       state.editingId = null;
       state.search = '';
@@ -2669,7 +2784,9 @@ function doGet() {
       if (buildPrint()) setTimeout(function () { window.print(); }, 60);
     });
     $('#btnPrintMonth').addEventListener('click', function () {
-      state.filterMonth = todayStr().slice(0, 7);
+      var ym = $('#selMonth2').value || state.filterMonth;
+      if (!/^\d{4}-\d{2}$/.test(ym || '')) ym = todayStr().slice(0, 7);
+      state.filterMonth = ym;
       state.filterDay = '';
       state.filterFlag = 'all';
       state.search = '';
@@ -2677,6 +2794,16 @@ function doGet() {
       $$('#filterChips .mini').forEach(function (x) { x.classList.toggle('on', x.dataset.f === 'all'); });
       refreshMonths(); renderList();
       if (buildPrint()) setTimeout(function () { window.print(); }, 80);
+    });
+    $('#btnSettleAll').addEventListener('click', function () {
+      var rows = filteredRecords().filter(function (r) { return r.status !== 'cancel' && r.settle !== 'yes'; });
+      if (!rows.length) { toast('정산할 건이 없습니다'); return; }
+      if (!confirm(rows.length + '건을 정산완료로 바꿀까요?')) return;
+      rows.forEach(function (r) { r.settle = 'yes'; r.updatedAt = new Date().toISOString(); });
+      persist();
+      if (state.settings.sheetUrl) rows.forEach(function (r) { postSheet(r, state.settings.sheetUrl); });
+      renderList(); renderStats(); refreshTop();
+      toast(rows.length + '건을 정산완료로 바꿨습니다');
     });
 
     /* 통계 */
@@ -2717,8 +2844,10 @@ function doGet() {
         if (!confirm('Apps Script 웹 앱 주소가 아닌 것 같습니다. 그래도 저장할까요?')) return;
       }
       state.settings.sheetUrl = v;
+      if (v && !state.settings.sheetToken) state.settings.sheetToken = uid().slice(-6).toUpperCase();
+      if (!v) state.settings.sheetToken = '';
       persist(); renderSettings();
-      toast(v ? '저장했습니다. 저장할 때마다 전송을 시도합니다' : '연결을 해제했습니다');
+      toast(v ? '저장했습니다. 설정에 보이는 연결 코드를 스크립트 TOKEN에 넣어 주세요' : '연결을 해제했습니다');
     });
     $('#btnSheetAll').addEventListener('click', pushAll);
     $('#btnSheetHelp').addEventListener('click', function () { setTab('manual'); });
@@ -2862,6 +2991,15 @@ function doGet() {
     load();
     sortRecords();
     if (!state.storageOK) $('#storWarn').classList.add('on');
+    if (state.loadFailed) {
+      toast('저장된 기록을 읽지 못했습니다. 원본은 따로 보관했어요. 백업 파일이 있으면 복원해 주세요.', { label: '백업 열기', fn: function () { setTab('settings'); } });
+    }
+    /* 다른 탭에서 같은 저장소를 고치면 이 창의 저장이 덮어쓸 수 있다 (I6) */
+    window.addEventListener('storage', function (e) {
+      if (e && e.key === STORE_KEY) {
+        toast('다른 탭에서 기록이 바뀌었습니다. 이 창에서 저장하면 덮어쓸 수 있어요. 새로고침해 주세요.');
+      }
+    });
     bindEvents();
     refreshTop();
     renderForm();

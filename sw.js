@@ -3,8 +3,8 @@
    - 새 버전은 자동으로 새로고침하지 않는다. 앱이 "업데이트" 배너를 띄우고,
      구매자가 누를 때만 skipWaiting 한다. (입력 중 새로고침 금지)
    - 캐시 이름에 버전을 넣는다. 배포할 때 VERSION과 CACHE_VER을 함께 올린다. */
-var VERSION = '2.0.1';
-var CACHE_VER = 'siteLog-2.0.1';
+var VERSION = '2.1';
+var CACHE_VER = 'siteLog-2.1';
 var ASSETS = [
   './',
   './index.html',
@@ -48,17 +48,31 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin) return;        // 외부(Apps Script 등)는 건드리지 않음
 
   if (req.mode === 'navigate') {
-    e.respondWith(
+    /* 신호가 약해 응답이 늦으면 3초 뒤 캐시로 열어 준다 (I7) */
+    e.respondWith(new Promise(function (resolve) {
+      var settled = false;
+      function fromCache() {
+        caches.match('./index.html').then(function (hit) { resolve(hit || caches.match('./')); });
+      }
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        fromCache();
+      }, 3000);
       fetch(req).then(function (res) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
         var copy = res.clone();
         caches.open(CACHE_VER).then(function (c) { c.put('./index.html', copy); });
-        return res;
+        resolve(res);
       }).catch(function () {
-        return caches.match('./index.html').then(function (hit) {
-          return hit || caches.match('./');
-        });
-      })
-    );
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        fromCache();
+      });
+    }));
     return;
   }
 
